@@ -87,6 +87,14 @@ function authMiddleware(roles = []) {
   };
 }
 
+app.get('/', (_req, res) => {
+  res.json({ status: 'UP', service: 'ALEX Backend API', docs: '/api/v1/health' });
+});
+
+app.get('/health', (_req, res) => {
+  res.json({ status: 'UP', service: 'alex-backend-node' });
+});
+
 app.get('/api/v1/health', (_req, res) => {
   res.json({ status: 'UP', service: 'alex-backend-node' });
 });
