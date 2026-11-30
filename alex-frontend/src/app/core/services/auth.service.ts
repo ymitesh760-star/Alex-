@@ -4,10 +4,11 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { AuthResponse, LoginRequest, RegisterRequest, Role } from '../models/auth.models';
+import { API_BASE_URL } from '../config/api.config';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:8080/api/v1/auth';
+  private readonly apiUrl = `${API_BASE_URL}/auth`;
   private readonly storageKey = 'alex_auth_session';
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);

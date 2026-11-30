@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../config/api.config';
 
 export interface ClassroomItem {
   id: number;
@@ -42,7 +43,7 @@ export interface AdminOverview {
 
 @Injectable({ providedIn: 'root' })
 export class ClassroomApiService {
-  private readonly baseUrl = 'http://localhost:8080/api/v1';
+  private readonly baseUrl = API_BASE_URL;
   private readonly http = inject(HttpClient);
 
   getHealth(): Observable<{ status: string; application: string }> {

@@ -1,6 +1,7 @@
 import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { API_BASE_URL } from '../../core/config/api.config';
 import { AuthService } from '../../core/services/auth.service';
 
 interface ChatMessage {
@@ -152,7 +153,7 @@ export class AiAssistantComponent {
     this.loading.set(true);
 
     this.http
-      .post<{ reply: string; conversationId: string }>('http://localhost:8080/api/v1/ai/chat', {
+      .post<{ reply: string; conversationId: string }>(`${API_BASE_URL}/ai/chat`, {
         message: trimmed,
         conversationId: this.conversationId(),
         history
