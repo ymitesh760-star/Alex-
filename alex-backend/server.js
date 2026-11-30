@@ -227,7 +227,7 @@ app.post('/api/v1/student/classes/join', authMiddleware(['STUDENT']), async (req
   const cls = classes[0];
   const [existing] = await pool.query('SELECT id FROM enrollments WHERE class_id = ? AND student_id = ?', [cls.id, req.user.id]);
   if (existing.length > 0) return res.status(409).json({ error: 'Already enrolled in this class' });
-  await pool.query('INSERT INTO enrollments (class_id, student_id, enrolled_at) VALUES (?, NOW(), ?)', [cls.id, req.user.id]);
+  await pool.query('INSERT INTO enrollments (class_id, student_id, enrolled_at) VALUES (?, ?, NOW())', [cls.id, req.user.id]);
   res.status(201).json({ id: cls.id, name: cls.class_name, code: cls.class_code });
 });
 
