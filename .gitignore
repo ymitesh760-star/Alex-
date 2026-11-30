@@ -1,0 +1,11 @@
+.env
+*.env
+.env.*
+node_modules/
+alex-frontend/node_modules/
+alex-frontend/dist/
+alex-frontend/.angular/
+alex-backend/target/
+uploads/
+*.log
+.DS_Store
