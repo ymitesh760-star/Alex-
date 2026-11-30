@@ -98,32 +98,42 @@ app.get('/api/v1/health', (_req, res) => {
 });
 
 app.post('/api/v1/auth/login', async (req, res) => {
-  const { email, password } = req.body || {};
-  if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
-  const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email.trim()]);
-  const user = rows[0];
-  if (!user || !user.enabled || !(await bcrypt.compare(password, user.password))) {
-    return res.status(401).json({ error: 'Invalid email or password' });
+  try {
+    const { email, password } = req.body || {};
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+    const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email.trim()]);
+    const user = rows[0];
+    if (!user || !user.enabled || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+    const token = jwt.sign({ sub: user.email, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
+    res.json({ token, email: user.email, fullName: user.full_name, role: user.role });
+  } catch (err) {
+    console.error('Login error:', err.message);
+    res.status(500).json({ error: 'Database connection error: ' + err.message });
   }
-  const token = jwt.sign({ sub: user.email, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
-  res.json({ token, email: user.email, fullName: user.full_name, role: user.role });
 });
 
 app.post('/api/v1/auth/register', async (req, res) => {
-  const { fullName, email, password, role } = req.body || {};
-  if (!fullName || !email || !password) return res.status(400).json({ error: 'All fields are required' });
-  const assignedRole = ['STUDENT', 'TEACHER'].includes(String(role || '').toUpperCase())
-    ? String(role).toUpperCase()
-    : 'STUDENT';
-  const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [email.trim()]);
-  if (existing.length > 0) return res.status(409).json({ error: 'Email already registered' });
-  const hash = await bcrypt.hash(password, 10);
-  await pool.query(
-    'INSERT INTO users (full_name, email, password, role, enabled, created_at) VALUES (?, ?, ?, ?, 1, NOW())',
-    [fullName.trim(), email.trim(), hash, assignedRole]
-  );
-  const token = jwt.sign({ sub: email.trim(), role: assignedRole }, JWT_SECRET, { expiresIn: '24h' });
-  res.status(201).json({ token, email: email.trim(), fullName: fullName.trim(), role: assignedRole });
+  try {
+    const { fullName, email, password, role } = req.body || {};
+    if (!fullName || !email || !password) return res.status(400).json({ error: 'All fields are required' });
+    const assignedRole = ['STUDENT', 'TEACHER'].includes(String(role || '').toUpperCase())
+      ? String(role).toUpperCase()
+      : 'STUDENT';
+    const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [email.trim()]);
+    if (existing.length > 0) return res.status(409).json({ error: 'Email already registered' });
+    const hash = await bcrypt.hash(password, 10);
+    await pool.query(
+      'INSERT INTO users (full_name, email, password, role, enabled, created_at) VALUES (?, ?, ?, ?, 1, NOW())',
+      [fullName.trim(), email.trim(), hash, assignedRole]
+    );
+    const token = jwt.sign({ sub: email.trim(), role: assignedRole }, JWT_SECRET, { expiresIn: '24h' });
+    res.status(201).json({ token, email: email.trim(), fullName: fullName.trim(), role: assignedRole });
+  } catch (err) {
+    console.error('Register error:', err.message);
+    res.status(500).json({ error: 'Database connection error: ' + err.message });
+  }
 });
 
 app.get('/api/v1/student/classes', authMiddleware(['STUDENT']), async (req, res) => {
