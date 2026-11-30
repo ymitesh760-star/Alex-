@@ -24,16 +24,87 @@ const ALLOWED_EXTENSIONS = new Set([
   'jpg', 'jpeg', 'png', 'py', 'java', 'c', 'cpp', 'js', 'ts', 'ipynb', 'md'
 ]);
 
+const dbHost = process.env.DB_HOST || 'localhost';
+const useSsl = process.env.DB_SSL === 'true' || (dbHost !== 'localhost' && dbHost !== '127.0.0.1');
+
 const pool = mysql.createPool({
-  uri: process.env.DB_URL || undefined,
-  host: process.env.DB_HOST || 'localhost',
+  host: dbHost,
   port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USERNAME || 'root',
+  user: process.env.DB_USERNAME || process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'alex_db',
+  ssl: useSsl ? { rejectUnauthorized: false } : undefined,
   waitForConnections: true,
   connectionLimit: 10
 });
+
+async function ensureSchema() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS users (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(30) NOT NULL,
+    enabled BIT(1) NOT NULL DEFAULT b'1',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS classes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    class_name VARCHAR(150) NOT NULL,
+    description VARCHAR(500),
+    class_code VARCHAR(20) NOT NULL UNIQUE,
+    teacher_id BIGINT NOT NULL,
+    active BIT(1) NOT NULL DEFAULT b'1',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS enrollments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    class_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    enrolled_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uk_enrollments_class_student (class_id, student_id)
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS assignments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    class_id BIGINT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    instructions VARCHAR(2000),
+    due_date VARCHAR(40) NOT NULL,
+    due_at DATETIME(6),
+    publish_at DATETIME(6),
+    max_marks INT NOT NULL DEFAULT 100,
+    allow_late_submissions BIT(1) NOT NULL DEFAULT b'1',
+    status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS submissions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    assignment_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    content VARCHAR(3000) NOT NULL,
+    file_name VARCHAR(255),
+    storage_name VARCHAR(255),
+    file_size BIGINT,
+    content_type VARCHAR(120),
+    status VARCHAR(30) NOT NULL DEFAULT 'SUBMITTED',
+    grade INT,
+    feedback VARCHAR(1000),
+    graded_by BIGINT,
+    graded_at DATETIME(6),
+    submitted_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uk_submissions_assignment_student (assignment_id, student_id)
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS announcements (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    class_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    content VARCHAR(2000) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+  )`);
+}
+ensureSchema().catch((err) => console.error('Schema init error:', err.code || err.message || err));
 
 const allowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || 'http://localhost:4200')
   .split(',')
@@ -109,8 +180,9 @@ app.post('/api/v1/auth/login', async (req, res) => {
     const token = jwt.sign({ sub: user.email, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
     res.json({ token, email: user.email, fullName: user.full_name, role: user.role });
   } catch (err) {
-    console.error('Login error:', err.message);
-    res.status(500).json({ error: 'Database connection error: ' + err.message });
+    const msg = err.code || err.message || String(err);
+    console.error('Login error:', msg);
+    res.status(500).json({ error: 'Database connection error: ' + msg });
   }
 });
 
@@ -131,8 +203,9 @@ app.post('/api/v1/auth/register', async (req, res) => {
     const token = jwt.sign({ sub: email.trim(), role: assignedRole }, JWT_SECRET, { expiresIn: '24h' });
     res.status(201).json({ token, email: email.trim(), fullName: fullName.trim(), role: assignedRole });
   } catch (err) {
-    console.error('Register error:', err.message);
-    res.status(500).json({ error: 'Database connection error: ' + err.message });
+    const msg = err.code || err.message || String(err);
+    console.error('Register error:', msg);
+    res.status(500).json({ error: 'Database connection error: ' + msg });
   }
 });
 
