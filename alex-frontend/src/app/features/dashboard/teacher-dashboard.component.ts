@@ -261,7 +261,7 @@ export class TeacherDashboardComponent implements OnInit {
         this.loadingClasses.set(false);
         this.apiError.set(
           err.status === 0
-            ? 'Backend server is unreachable at http://localhost:8080.'
+            ? 'Backend server is unreachable. Please try again in a moment.'
             : err.error?.error || 'Unable to load your classes.'
         );
       }
@@ -289,7 +289,7 @@ export class TeacherDashboardComponent implements OnInit {
         this.creating.set(false);
         this.apiError.set(
           err.status === 0
-            ? 'Backend server is unreachable at http://localhost:8080.'
+            ? 'Backend server is unreachable. Please try again in a moment.'
             : err.error?.error || 'Failed to create class.'
         );
       }

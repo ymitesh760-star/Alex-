@@ -100,7 +100,7 @@ export class LoginComponent {
       error: (err) => {
         this.loading.set(false);
         if (err.status === 0) {
-          this.errorMessage.set('Backend server is unreachable at http://localhost:8080.');
+          this.errorMessage.set('Backend server is unreachable. Please try again in a moment.');
         } else {
           this.errorMessage.set(err.error?.error || 'Invalid email or password.');
         }

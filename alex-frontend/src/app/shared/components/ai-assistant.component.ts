@@ -168,7 +168,7 @@ export class AiAssistantComponent {
           this.loading.set(false);
           this.error.set(
             err.status === 0
-              ? 'Backend server is unreachable at http://localhost:8080.'
+              ? 'Backend server is unreachable. Please try again in a moment.'
               : err.error?.error || 'Unable to get a response from ALEX AI.'
           );
         }

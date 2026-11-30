@@ -86,7 +86,7 @@ export class ForgotPasswordComponent {
         if (err.status === 404 || err.status === 501) {
           this.errorMessage.set('Password reset endpoint (/api/v1/auth/forgot-password) is not yet enabled on the backend.');
         } else if (err.status === 0) {
-          this.errorMessage.set('Backend server is unreachable at http://localhost:8080.');
+          this.errorMessage.set('Backend server is unreachable. Please try again in a moment.');
         } else {
           this.errorMessage.set(err.error?.error || 'Unable to process password reset request.');
         }
